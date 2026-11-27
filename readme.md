@@ -113,7 +113,7 @@ milans-shipping-icons-for-woo/
 
 ### 1.1.2
 
-- Fixed icon showing on all pages and email on correct place
+- Fixed icon showing on all pages and email at correct place
 
 ### 1.1.1
 

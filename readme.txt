@@ -83,8 +83,8 @@ Not currently. That feature stores pickup locations in a separate system from sh
 
 == Changelog ==
 
-= 1.1.1 =
-* Fixed icon showing on all pages and email on correct place
+= 1.1.2 =
+* Fixed icon showing on all pages and email at correct place
 
 = 1.1.1 =
 * Security: the admin settings-save handler now validates every "method:instance" key from the submitted form against the shipping methods that actually exist, before it's used to build or write to a `woocommerce_*_settings` option.
