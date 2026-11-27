@@ -55,7 +55,7 @@ li:hover .shipping-method-icon {
 /* Smaller variant used in the Order Summary / Cart Totals sidebar, next to the
    compact method name text (e.g. "Fedex" under "Delivery" / "Shipping"). */
 .msiw-icon-summary {
-    max-height: 16px !important;
+    max-height: 35px !important;
     margin-right: 6px !important;
     margin-left: 0 !important;
     box-shadow: none !important;

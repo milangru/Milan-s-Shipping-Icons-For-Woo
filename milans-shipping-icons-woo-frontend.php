@@ -38,16 +38,40 @@ function msiw_display_icon_checkout( $label, $method ) {
     return $label;
 }
 
-// 3. JS fallback for the Cart and Checkout blocks (covers both radio buttons and static text).
+// 3. JS fallback for the Cart, Checkout, and Order Received blocks.
 add_action( 'wp_enqueue_scripts', 'msiw_blocks_js' );
 function msiw_blocks_js() {
-    if ( ! is_checkout() && ! is_cart() ) {
+    $is_order_received = function_exists( 'is_order_received_page' ) && is_order_received_page();
+
+    if ( ! is_checkout() && ! is_cart() && ! $is_order_received ) {
         return;
     }
 
     $saved_icons = get_option( 'msiw_custom_icons', array() );
     if ( empty( $saved_icons ) || ! is_array( $saved_icons ) ) {
         return;
+    }
+
+    $order_shipping = null;
+
+    if ( $is_order_received ) {
+        $order_id = absint( get_query_var( 'order-received' ) );
+        $order    = $order_id ? wc_get_order( $order_id ) : false;
+
+        if ( $order && is_a( $order, 'WC_Order' ) ) {
+            $shipping_methods = $order->get_shipping_methods();
+            if ( ! empty( $shipping_methods ) ) {
+                $shipping_method = reset( $shipping_methods );
+                $method_key      = $shipping_method->get_method_id() . ':' . $shipping_method->get_instance_id();
+
+                if ( ! empty( $saved_icons[ $method_key ] ) ) {
+                    $order_shipping = array(
+                        'iconUrl'    => esc_url_raw( $saved_icons[ $method_key ] ),
+                        'methodName' => $shipping_method->get_name(),
+                    );
+                }
+            }
+        }
     }
 
     wp_enqueue_script(
@@ -64,10 +88,10 @@ function msiw_blocks_js() {
         array(
             'iconMap'         => $saved_icons,
             'storeApiCartUrl' => rest_url( 'wc/store/v1/cart' ),
+            'orderShipping'   => $order_shipping,
         )
     );
 }
-
 // 4. Prepend the icon to the shipping method on the Thank You page and in WooCommerce emails.
 // Both contexts render through the same order shipping display filter, so one hook covers both.
 add_filter( 'woocommerce_order_shipping_to_display', 'msiw_display_icon_order', 10, 2 );
@@ -106,14 +130,21 @@ function msiw_display_icon_order( $shipping, $order ) {
     return $shipping;
 }
 
-// 4b. Some email templates (e.g. the admin "New order" notification) render shipping as a
-// "Shipping:" / price row in the order totals table, built from WC_Order::get_order_item_totals(),
-// rather than through get_shipping_to_display() above. That table can put the method name in
-// either the row's label or its value depending on the template, so check both and fall back
-// to prepending the icon to the price if the name isn't found in either.
-add_filter( 'woocommerce_get_order_item_totals', 'msiw_add_icon_to_order_totals_row', 10, 3 );
+// 4b. Some email templates render shipping as a "Shipping:" / price row in the order totals
+// table, built from WC_Order::get_order_item_totals(). Run at priority 99 so any later
+// WooCommerce or theme filters that append the shipping method name to 'label' have run first.
+add_filter( 'woocommerce_get_order_item_totals', 'msiw_add_icon_to_order_totals_row', 99, 3 );
 function msiw_add_icon_to_order_totals_row( $total_rows, $order, $tax_display ) {
     if ( empty( $total_rows['shipping'] ) ) {
+        return $total_rows;
+    }
+
+    // Skip on My Account pages and Order Received (Thank You) block pages so literal
+    // <img ... /> markup is never printed as plain text where labels are escaped.
+    if (
+        ( function_exists( 'is_account_page' ) && is_account_page() ) ||
+        ( function_exists( 'is_order_received_page' ) && is_order_received_page() )
+    ) {
         return $total_rows;
     }
 
@@ -139,21 +170,35 @@ function msiw_add_icon_to_order_totals_row( $total_rows, $order, $tax_display ) 
     $label = isset( $total_rows['shipping']['label'] ) ? $total_rows['shipping']['label'] : '';
     $value = isset( $total_rows['shipping']['value'] ) ? $total_rows['shipping']['value'] : '';
 
-    // Avoid inserting twice if woocommerce_order_shipping_to_display already added it to $value.
     if ( false !== strpos( $value, $image_url ) || false !== strpos( $label, $image_url ) ) {
         return $total_rows;
     }
 
-    $method_name = $shipping_method->get_name();
+    $method_name    = $shipping_method->get_name();
+    $decoded_label  = html_entity_decode( wp_strip_all_tags( $label ), ENT_QUOTES, 'UTF-8' );
+    $decoded_value  = html_entity_decode( wp_strip_all_tags( $value ), ENT_QUOTES, 'UTF-8' );
+    $decoded_method = html_entity_decode( $method_name, ENT_QUOTES, 'UTF-8' );
 
-    if ( $method_name && $label && false !== strpos( $label, $method_name ) ) {
-        $total_rows['shipping']['label'] = str_replace( $method_name, $image_html . $method_name, $label );
-    } elseif ( $method_name && $value && false !== strpos( $value, $method_name ) ) {
-        $total_rows['shipping']['value'] = str_replace( $method_name, $image_html . $method_name, $value );
-    } elseif ( $value ) {
-        // Fallback: name isn't in either column as text; still show the icon rather than
-        // dropping it, placed before the price.
-        $total_rows['shipping']['value'] = $image_html . $value;
+    if ( $decoded_method && false !== strpos( $decoded_label, $decoded_method ) ) {
+        $total_rows['shipping']['label'] = preg_replace(
+            '/' . preg_quote( $method_name, '/' ) . '/u',
+            $image_html . $method_name,
+            $label,
+            1
+        );
+    } elseif ( $decoded_method && false !== strpos( $decoded_value, $decoded_method ) ) {
+        $total_rows['shipping']['value'] = preg_replace(
+            '/' . preg_quote( $method_name, '/' ) . '/u',
+            $image_html . $method_name,
+            $value,
+            1
+        );
+    } elseif ( $label ) {
+        if ( false !== strpos( $label, ':' ) ) {
+            $total_rows['shipping']['label'] = preg_replace( '/:\s*/', ': ' . $image_html, $label, 1 );
+        } else {
+            $total_rows['shipping']['label'] = $image_html . $label;
+        }
     }
 
     return $total_rows;

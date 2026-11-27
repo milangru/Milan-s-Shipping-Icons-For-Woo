@@ -4,14 +4,14 @@
  * Requires Plugins:  woocommerce
  * Description:       Displays custom courier/shipping logos next to shipping methods on Cart, Checkout pages and emails using native WordPress safety standards.
  * Plugin URI:        https://github.com/milangru/Milan-s-Shipping-Icons-For-Woo
- * Version:           1.1.1
+ * Version:           1.1.2
  * Author:            Milan Grujić
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       milans-shipping-icons-for-woo
  * Domain Path:       /languages
  * Requires at least: 6.0
- * Tested up to:      7.0
+ * Tested up to:      7.1
  * Requires PHP:      7.4
  */
 
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'MSIW_VERSION', '1.1.1' );
+define( 'MSIW_VERSION', '1.1.2' );
 
 // Safely load the frontend rendering logic.
 $msiw_frontend_file = plugin_dir_path( __FILE__ ) . 'milans-shipping-icons-woo-frontend.php';

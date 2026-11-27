@@ -3,9 +3,9 @@ Contributors: milangru
 Donate link: https://paypal.me/milangru79
 Tags: woocommerce, shipping, icons, checkout, cart
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Requires Plugins: woocommerce
@@ -82,6 +82,9 @@ Not currently. That feature stores pickup locations in a separate system from sh
 4. Icon displayed in the Cart Totals panel
 
 == Changelog ==
+
+= 1.1.1 =
+* Fixed icon showing on all pages and email on correct place
 
 = 1.1.1 =
 * Security: the admin settings-save handler now validates every "method:instance" key from the submitted form against the shipping methods that actually exist, before it's used to build or write to a `woocommerce_*_settings` option.
